@@ -150,6 +150,9 @@ private fun App() {
     var mode by rememberSaveable { mutableStateOf<Mode?>(null) }
     var reviewQueue by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
     var completedOpen by rememberSaveable { mutableStateOf(false) }
+    var guidesOpen by rememberSaveable { mutableStateOf(false) }
+    var guideIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var guideLevel by rememberSaveable { mutableStateOf(GUIDE_LEVELS.first()) }
 
     val context = LocalContext.current
     val store = remember { ReviewStore.get(context) }
@@ -160,9 +163,28 @@ private fun App() {
     val lessonRounds by store.lessonRounds.collectAsState(initial = null)
     val lessonStartTimes = remember(lessonRounds) { lessonRounds.orEmpty().lessonStartTimes() }
 
+    if (guidesOpen) {
+        GrammarGuide(
+            guideIndex = guideIndex,
+            level = guideLevel,
+            mode = mode,
+            onClose = { guidesOpen = false },
+            onOpen = { guideIndex = it },
+            onLevel = { guideLevel = it },
+            onMode = { mode = it },
+        )
+        return
+    }
+
     val course = courseIndex?.let { courses[it] }?.takeUnless { it.hidden }
     if (course == null) {
-        CourseListScreen(onOpen = { courseIndex = it })
+        CourseListScreen(
+            onOpen = { courseIndex = it },
+            onOpenGuides = {
+                guidesOpen = true
+                guideIndex = null
+            },
+        )
         return
     }
 
@@ -241,6 +263,44 @@ private fun App() {
     }
 }
 
+/**
+ * The Grammar Guide: no guide = the list of guides, no mode = the guide itself, with its practice
+ * buttons. Its rounds are kept out of spaced repetition and the lessons' progress.
+ */
+@Composable
+private fun GrammarGuide(
+    guideIndex: Int?,
+    level: String,
+    mode: Mode?,
+    onClose: () -> Unit,
+    onOpen: (Int?) -> Unit,
+    onLevel: (String) -> Unit,
+    onMode: (Mode?) -> Unit,
+) {
+    val guide = guideIndex?.let { guides.getOrNull(it) }
+    when {
+        guide == null -> GuideListScreen(onBack = onClose, onOpen = onOpen)
+        mode == null -> GuideScreen(
+            guide = guide,
+            level = level,
+            onLevel = onLevel,
+            onBack = { onOpen(null) },
+            onPractise = onMode,
+        )
+        else -> PracticeScreen(
+            title = "${guide.title} $level",
+            exercises = guide.practice[level].orEmpty(),
+            roundSize = GUIDE_ROUND_SIZE,
+            language = Language.CATALAN,
+            mode = mode,
+            onAnswered = { _, _, _ -> },
+            canRetry = true,
+            exitLabel = "Volver a la guía",
+            onExit = { onMode(null) },
+        )
+    }
+}
+
 /** The current time, kept fresh enough that cards fall due while the screen is open. */
 @Composable
 private fun currentTime(): Instant {
@@ -258,7 +318,7 @@ private fun currentTime(): Instant {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AppScaffold(
+internal fun AppScaffold(
     title: String,
     onBack: (() -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
@@ -292,7 +352,7 @@ private fun ThemeToggle() {
 }
 
 @Composable
-private fun CourseListScreen(onOpen: (Int) -> Unit) {
+private fun CourseListScreen(onOpen: (Int) -> Unit, onOpenGuides: () -> Unit) {
     AppScaffold(title = "CatLang") { padding ->
         Column(
             modifier = Modifier
@@ -331,6 +391,7 @@ private fun CourseListScreen(onOpen: (Int) -> Unit) {
                     }
                 }
             }
+            GrammarGuideCard(onClick = onOpenGuides)
         }
     }
 }
@@ -603,11 +664,18 @@ private fun LessonScreen(
     }
 }
 
-/** One button per mode. Speaking is left out on devices that can't recognise speech. */
 @Composable
-private fun PractiseButtons(course: Course, onPractise: (Mode) -> Unit) {
-    val language = course.language.displayName
-    val prompt = course.promptLanguage
+private fun PractiseButtons(course: Course, onPractise: (Mode) -> Unit) =
+    PractiseButtons(course.language, course.promptLanguage, onPractise)
+
+/**
+ * One button per mode. Speaking is left out on devices that can't recognise speech. [promptLanguage]
+ * is the language the sentences are written in, as its Spanish name.
+ */
+@Composable
+internal fun PractiseButtons(courseLanguage: Language, promptLanguage: String, onPractise: (Mode) -> Unit) {
+    val language = courseLanguage.displayName
+    val prompt = promptLanguage
     val context = LocalContext.current
     val canSpeak = remember { canRecognizeSpeech(context) }
     Button(onClick = { onPractise(Mode.TRANSLATE) }, Modifier.fillMaxWidth()) {
@@ -752,7 +820,10 @@ private fun PracticeScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Frase ${index + 1} de $total", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = listOfNotNull("Frase ${index + 1} de $total", exercise.concept).joinToString(" · "),
+                style = MaterialTheme.typography.labelLarge,
+            )
             LinearProgressIndicator(
                 progress = { index.toFloat() / total },
                 modifier = Modifier.fillMaxWidth(),

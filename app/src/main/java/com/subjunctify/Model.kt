@@ -28,10 +28,21 @@ class Lesson(
  * each group forms the model answer, which is what gets displayed and spoken, so `{|tú }vengas`
  * shows "vengas" but also accepts "tú vengas". [alsoAccepted] covers rewordings that groups can't
  * express, such as swapping the two clauses of a sentence.
+ *
+ * [concept] names what the sentence practises, such as a section of a grammar guide, and is shown
+ * while it's being asked.
  */
-class Exercise(val id: String, val prompt: String, pattern: String, vararg alsoAccepted: String) {
+class Exercise(
+    val id: String,
+    val prompt: String,
+    pattern: String,
+    vararg alsoAccepted: String,
+    val concept: String? = null,
+) {
     private val expanded = expand(pattern)
-    private val wordings = expanded + alsoAccepted.flatMap(::expand)
+
+    /** Every accepted wording, the model answer's first. */
+    val wordings: List<String> = expanded + alsoAccepted.flatMap(::expand)
 
     val answer: String = expanded.first().capitalizeFirstLetter()
 
