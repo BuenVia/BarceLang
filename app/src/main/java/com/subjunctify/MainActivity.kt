@@ -127,6 +127,12 @@ class MainActivity : ComponentActivity() {
             AppTheme(theme) { App() }
         }
     }
+
+    /** Each return to the app picks up anything changed in Supabase and retries waiting uploads. */
+    override fun onStart() {
+        super.onStart()
+        ReviewStore.get(this).sync()
+    }
 }
 
 // The same scrims enableEdgeToEdge() uses by default. They only show on Android 9 and below.
@@ -154,7 +160,7 @@ private fun App() {
     val lessonRounds by store.lessonRounds.collectAsState(initial = null)
     val lessonStartTimes = remember(lessonRounds) { lessonRounds.orEmpty().lessonStartTimes() }
 
-    val course = courseIndex?.let { courses[it] }
+    val course = courseIndex?.let { courses[it] }?.takeUnless { it.hidden }
     if (course == null) {
         CourseListScreen(onOpen = { courseIndex = it })
         return
@@ -165,13 +171,13 @@ private fun App() {
     val queue = reviewQueue
     when {
         queue != null && activeMode != null -> PracticeScreen(
-            title = "Review",
+            title = "Repaso",
             exercises = remember(queue) { queue.mapNotNull(exercisesById::get) },
             language = course.language,
             mode = activeMode,
             onAnswered = onAnswered,
             canRetry = false,
-            exitLabel = "Done",
+            exitLabel = "Terminar",
             onExit = {
                 reviewQueue = null
                 mode = null
@@ -185,20 +191,20 @@ private fun App() {
             if (activeMode == null) {
                 CompletedLessonsScreen(
                     lessons = completed,
-                    language = course.language,
+                    course = course,
                     onBack = { completedOpen = false },
                     onPractise = { mode = it },
                 )
             } else {
                 PracticeScreen(
-                    title = "Completed lessons",
+                    title = "Lecciones completadas",
                     exercises = remember(completed) { completed.flatMap { it.exercises } },
                     roundSize = MIXED_ROUND_SIZE,
                     language = course.language,
                     mode = activeMode,
                     onAnswered = onAnswered,
                     canRetry = true,
-                    exitLabel = "Back to sentences",
+                    exitLabel = "Volver a las frases",
                     onExit = { mode = null },
                 )
             }
@@ -217,7 +223,7 @@ private fun App() {
         )
         activeMode == null -> LessonScreen(
             lesson = lesson,
-            language = course.language,
+            course = course,
             onBack = { lessonIndex = null },
             onPractise = { mode = it },
         )
@@ -229,7 +235,7 @@ private fun App() {
             onAnswered = onAnswered,
             onRoundFinished = { store.recordRoundFinished(lesson.id, activeMode) },
             canRetry = true,
-            exitLabel = "Back to lesson",
+            exitLabel = "Volver a la lección",
             onExit = { mode = null },
         )
     }
@@ -264,7 +270,7 @@ private fun AppScaffold(
             TopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
-                    if (onBack != null) TextButton(onClick = onBack) { Text("← Back") }
+                    if (onBack != null) TextButton(onClick = onBack) { Text("← Atrás") }
                 },
                 actions = { ThemeToggle() },
             )
@@ -280,7 +286,7 @@ private fun ThemeToggle() {
     IconButton(onClick = theme.toggle) {
         Icon(
             painter = painterResource(if (theme.isDark) R.drawable.ic_light_mode else R.drawable.ic_dark_mode),
-            contentDescription = if (theme.isDark) "Switch to light mode" else "Switch to dark mode",
+            contentDescription = if (theme.isDark) "Cambiar al modo claro" else "Cambiar al modo oscuro",
         )
     }
 }
@@ -296,8 +302,9 @@ private fun CourseListScreen(onOpen: (Int) -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("What would you like to practise?", style = MaterialTheme.typography.bodyLarge)
+            Text("¿Qué quieres practicar?", style = MaterialTheme.typography.bodyLarge)
             courses.forEachIndexed { index, course ->
+                if (course.hidden) return@forEachIndexed
                 Card(Modifier.fillMaxWidth().clickable { onOpen(index) }) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -318,7 +325,7 @@ private fun CourseListScreen(onOpen: (Int) -> Unit) {
                         }
                         Text(course.description, style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            text = "${course.lessons.size} subjects",
+                            text = "${course.lessons.size} temas",
                             style = MaterialTheme.typography.labelMedium,
                         )
                     }
@@ -386,7 +393,7 @@ private fun LessonListScreen(
                                 Text(lesson.title, style = MaterialTheme.typography.titleMedium)
                                 if (startedAt != null) {
                                     Text(
-                                        text = "Started ${formatDate(startedAt)}",
+                                        text = "Empezada el ${formatDate(startedAt)}",
                                         style = MaterialTheme.typography.labelMedium,
                                         modifier = Modifier.padding(top = 4.dp),
                                     )
@@ -434,12 +441,12 @@ private fun CompletedLessonsCard(completedCount: Int, onClick: () -> Unit, modif
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Completed lessons", style = MaterialTheme.typography.titleMedium)
+                Text("Lecciones completadas", style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = when (completedCount) {
-                        0 -> "None yet"
-                        1 -> "Mixed practice from 1 lesson"
-                        else -> "Mixed practice from $completedCount lessons"
+                        0 -> "Ninguna todavía"
+                        1 -> "Práctica variada de 1 lección"
+                        else -> "Práctica variada de $completedCount lecciones"
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -452,12 +459,12 @@ private fun CompletedLessonsCard(completedCount: Int, onClick: () -> Unit, modif
 @Composable
 private fun CompletedLessonsScreen(
     lessons: List<Lesson>,
-    language: Language,
+    course: Course,
     onBack: () -> Unit,
     onPractise: (Mode) -> Unit,
 ) {
     AppScaffold(
-        title = "Completed lessons",
+        title = "Lecciones completadas",
         onBack = onBack,
         bottomBar = {
             if (lessons.isNotEmpty()) {
@@ -466,18 +473,18 @@ private fun CompletedLessonsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Practise $MIXED_ROUND_SIZE random sentences",
+                        text = "Practica $MIXED_ROUND_SIZE frases al azar",
                         style = MaterialTheme.typography.labelLarge,
                     )
-                    PractiseButtons(language, onPractise)
+                    PractiseButtons(course, onPractise)
                 }
             }
         },
     ) { padding ->
         if (lessons.isEmpty()) {
             Text(
-                text = "Finish a Reading round and a Hearing round of a lesson, " +
-                    "and its sentences will appear here.",
+                text = "Termina una ronda de traducción y otra de escucha de una lección " +
+                    "y sus frases aparecerán aquí.",
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(padding).padding(16.dp),
             )
@@ -499,7 +506,7 @@ private fun CompletedLessonsScreen(
                     items(lesson.exercises, key = { it.id }) { exercise ->
                         Column {
                             Text(exercise.answer, fontWeight = FontWeight.Bold)
-                            Text(exercise.english, style = MaterialTheme.typography.bodyMedium)
+                            Text(exercise.prompt, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -533,27 +540,27 @@ private fun ReviewPanel(
         ),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Review", style = MaterialTheme.typography.titleMedium)
+            Text("Repaso", style = MaterialTheme.typography.titleMedium)
             when {
                 totalDue > 0 -> {
-                    Text(if (totalDue == 1) "1 review due" else "$totalDue reviews due")
+                    Text(if (totalDue == 1) "1 repaso pendiente" else "$totalDue repasos pendientes")
                     if (translateDue > 0) {
                         Button(
                             onClick = { onReview(Mode.TRANSLATE, cards.nextSession(Mode.TRANSLATE, now)) },
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Write ${course.language.displayName} ($translateDue)") }
+                        ) { Text("Escribir en ${course.language.displayName} ($translateDue)") }
                     }
                     if (listenDue > 0) {
                         OutlinedButton(
                             onClick = { onReview(Mode.LISTEN, cards.nextSession(Mode.LISTEN, now)) },
                             modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Transcribe ${course.language.displayName} ($listenDue)") }
+                        ) { Text("Transcribir en ${course.language.displayName} ($listenDue)") }
                     }
                 }
                 cards.isNotEmpty() -> Text(
-                    "All caught up. Next review ${cards.nextReview(now, ZoneId.systemDefault())}.",
+                    "Todo al día. Próximo repaso: ${cards.nextReview(now, ZoneId.systemDefault())}.",
                 )
-                else -> Text("Practise a lesson and its sentences will come back here to review.")
+                else -> Text("Practica una lección y sus frases volverán aquí para que las repases.")
             }
         }
     }
@@ -562,7 +569,7 @@ private fun ReviewPanel(
 @Composable
 private fun LessonScreen(
     lesson: Lesson,
-    language: Language,
+    course: Course,
     onBack: () -> Unit,
     onPractise: (Mode) -> Unit,
 ) {
@@ -575,10 +582,10 @@ private fun LessonScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "Practise ${lesson.exercises.size} sentences",
+                    text = "Practica ${lesson.exercises.size} frases",
                     style = MaterialTheme.typography.labelLarge,
                 )
-                PractiseButtons(language, onPractise)
+                PractiseButtons(course, onPractise)
             }
         },
     ) { padding ->
@@ -598,18 +605,20 @@ private fun LessonScreen(
 
 /** One button per mode. Speaking is left out on devices that can't recognise speech. */
 @Composable
-private fun PractiseButtons(language: Language, onPractise: (Mode) -> Unit) {
+private fun PractiseButtons(course: Course, onPractise: (Mode) -> Unit) {
+    val language = course.language.displayName
+    val prompt = course.promptLanguage
     val context = LocalContext.current
     val canSpeak = remember { canRecognizeSpeech(context) }
     Button(onClick = { onPractise(Mode.TRANSLATE) }, Modifier.fillMaxWidth()) {
-        Text("Read English, write ${language.displayName}")
+        Text("Lee en $prompt, escribe en $language")
     }
     OutlinedButton(onClick = { onPractise(Mode.LISTEN) }, Modifier.fillMaxWidth()) {
-        Text("Hear ${language.displayName}, transcribe it")
+        Text("Escucha en $language y transcríbelo")
     }
     if (canSpeak) {
         OutlinedButton(onClick = { onPractise(Mode.SPEAK) }, Modifier.fillMaxWidth()) {
-            Text("Read English, say it in ${language.displayName}")
+            Text("Lee en $prompt, dilo en $language")
         }
     }
 }
@@ -743,7 +752,7 @@ private fun PracticeScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Sentence ${index + 1} of $total", style = MaterialTheme.typography.labelLarge)
+            Text("Frase ${index + 1} de $total", style = MaterialTheme.typography.labelLarge)
             LinearProgressIndicator(
                 progress = { index.toFloat() / total },
                 modifier = Modifier.fillMaxWidth(),
@@ -769,7 +778,7 @@ private fun PracticeScreen(
                 value = answer,
                 // The field wraps long sentences, so Enter would otherwise add a new line.
                 onValueChange = { if ('\n' in it) submit() else answer = it },
-                label = { Text("Your answer in ${language.displayName}") },
+                label = { Text("Tu respuesta en ${language.displayName}") },
                 readOnly = verdict != null,
                 minLines = 2,
                 keyboardOptions = KeyboardOptions(
@@ -785,13 +794,13 @@ private fun PracticeScreen(
             val result = verdict
             if (result == null) {
                 if (mode == Mode.SPEAK) {
-                    if (spoken.isNotEmpty()) Button(onClick = submitSpoken, Modifier.fillMaxWidth()) { Text("Submit") }
+                    if (spoken.isNotEmpty()) Button(onClick = submitSpoken, Modifier.fillMaxWidth()) { Text("Comprobar") }
                 } else {
                     Button(
                         onClick = submit,
                         enabled = answer.isNotBlank(),
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Submit") }
+                    ) { Text("Comprobar") }
                 }
             } else {
                 Feedback(result, exercise, heard = answer.takeIf { mode == Mode.SPEAK }, speaker = speaker)
@@ -803,7 +812,7 @@ private fun PracticeScreen(
                         verdict = null
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (index + 1 == total) "See results" else "Next sentence") }
+                ) { Text(if (index + 1 == total) "Ver resultados" else "Siguiente frase") }
             }
         }
     }
@@ -813,9 +822,9 @@ private fun PracticeScreen(
 private fun TranslatePrompt(exercise: Exercise, language: Language) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("Translate into ${language.displayName}", style = MaterialTheme.typography.labelMedium)
+            Text("Traduce al ${language.displayName}", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(4.dp))
-            Text(exercise.english, style = MaterialTheme.typography.titleLarge)
+            Text(exercise.prompt, style = MaterialTheme.typography.titleLarge)
         }
     }
 }
@@ -833,11 +842,11 @@ private fun ListenPrompt(exercise: Exercise, language: Language, autoPlay: Boole
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Write what you hear", style = MaterialTheme.typography.labelMedium)
+            Text("Escribe lo que oyes", style = MaterialTheme.typography.labelMedium)
             if (speaker.status == VoiceStatus.UNAVAILABLE) {
                 Text(
-                    "No ${language.voiceName} voice is available. Install \"${language.voiceSetting}\" in your " +
-                        "device's text-to-speech settings, then reopen this exercise.",
+                    "No hay ninguna voz en ${language.voiceName}. Instala «${language.voiceSetting}» en los ajustes " +
+                        "de síntesis de voz del dispositivo y vuelve a abrir este ejercicio.",
                     color = MaterialTheme.colorScheme.error,
                 )
             } else {
@@ -847,12 +856,12 @@ private fun ListenPrompt(exercise: Exercise, language: Language, autoPlay: Boole
                         onClick = { speaker.speak(exercise.answer) },
                         enabled = ready,
                         modifier = Modifier.weight(1f),
-                    ) { Text("▶ Play") }
+                    ) { Text("▶ Reproducir") }
                     OutlinedButton(
                         onClick = { speaker.speak(exercise.answer, slowly = true) },
                         enabled = ready,
                         modifier = Modifier.weight(1f),
-                    ) { Text("▶ Slowly") }
+                    ) { Text("▶ Despacio") }
                 }
             }
         }
@@ -899,33 +908,33 @@ private fun SpeakPrompt(
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Say it in ${language.displayName}", style = MaterialTheme.typography.labelMedium)
-            Text(exercise.english, style = MaterialTheme.typography.titleLarge)
+            Text("Dilo en ${language.displayName}", style = MaterialTheme.typography.labelMedium)
+            Text(exercise.prompt, style = MaterialTheme.typography.titleLarge)
             when {
                 answered -> Unit
                 !available -> Text(
-                    "This device has no speech recognition service, so speaking exercises can't be marked.",
+                    "Este dispositivo no tiene servicio de reconocimiento de voz, así que no se pueden corregir los ejercicios orales.",
                     color = MaterialTheme.colorScheme.error,
                 )
                 listener.isListening -> {
                     Text(
-                        text = listener.partial.ifEmpty { "Listening…" },
+                        text = listener.partial.ifEmpty { "Escuchando…" },
                         style = MaterialTheme.typography.bodyLarge,
                     )
-                    OutlinedButton(onClick = listener::stop, Modifier.fillMaxWidth()) { Text("■ Done speaking") }
+                    OutlinedButton(onClick = listener::stop, Modifier.fillMaxWidth()) { Text("■ He terminado") }
                 }
                 else -> {
                     val problem = if (permissionDenied) {
-                        "CatLang needs microphone access to hear you. Allow it when asked, or in the app's settings."
+                        "CatLang necesita acceso al micrófono para oírte. Permítelo cuando te lo pida o en los ajustes de la aplicación."
                     } else {
                         listener.problem
                     }
                     problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     if (heard != null) {
-                        Text("Heard: “$heard”", style = MaterialTheme.typography.bodyLarge)
-                        OutlinedButton(onClick = startListening, Modifier.fillMaxWidth()) { Text("🎤 Re-record") }
+                        Text("Se ha oído: «$heard»", style = MaterialTheme.typography.bodyLarge)
+                        OutlinedButton(onClick = startListening, Modifier.fillMaxWidth()) { Text("🎤 Volver a grabar") }
                     } else {
-                        Button(onClick = startListening, Modifier.fillMaxWidth()) { Text("🎤 Speak") }
+                        Button(onClick = startListening, Modifier.fillMaxWidth()) { Text("🎤 Hablar") }
                     }
                 }
             }
@@ -949,15 +958,15 @@ private fun Feedback(verdict: Verdict, exercise: Exercise, heard: String? = null
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = if (isCorrect) "✓ Correct" else "✗ Incorrect",
+                text = if (isCorrect) "✓ Correcto" else "✗ Incorrecto",
                 style = MaterialTheme.typography.titleMedium,
             )
             if (verdict == Verdict.ACCENTS_ONLY) {
-                Text("Check your accents: only those are different.")
+                Text("Revisa los acentos: es lo único que no coincide.")
             }
-            if (heard != null) Text("Heard: “$heard”")
+            if (heard != null) Text("Se ha oído: «$heard»")
             Text(exercise.answer, fontWeight = FontWeight.Bold)
-            Text(exercise.english)
+            Text(exercise.prompt)
             // Hidden without a voice: the Hearing exercise already explains how to install one.
             if (speaker != null && speaker.status != VoiceStatus.UNAVAILABLE) {
                 OutlinedButton(
@@ -965,7 +974,7 @@ private fun Feedback(verdict: Verdict, exercise: Exercise, heard: String? = null
                     enabled = speaker.status == VoiceStatus.READY,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = content),
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("▶ Hear it") }
+                ) { Text("▶ Escúchalo") }
             }
         }
     }
@@ -987,10 +996,10 @@ private fun ResultScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         ) {
             Text("$score / $total", style = MaterialTheme.typography.displayMedium)
-            Text("sentences correct", style = MaterialTheme.typography.bodyLarge)
+            Text("frases correctas", style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(12.dp))
             if (onRetry != null) {
-                Button(onClick = onRetry, Modifier.fillMaxWidth()) { Text("Practise again") }
+                Button(onClick = onRetry, Modifier.fillMaxWidth()) { Text("Practicar otra vez") }
                 OutlinedButton(onClick = onExit, Modifier.fillMaxWidth()) { Text(exitLabel) }
             } else {
                 Button(onClick = onExit, Modifier.fillMaxWidth()) { Text(exitLabel) }

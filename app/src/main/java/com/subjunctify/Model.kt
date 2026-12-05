@@ -2,7 +2,7 @@ package com.subjunctify
 
 import java.text.Normalizer
 
-/** How a sentence is practised: write it from English, transcribe it by ear, or say it from English. */
+/** How a sentence is practised: write it from the prompt, transcribe it by ear, or say it from the prompt. */
 enum class Mode { TRANSLATE, LISTEN, SPEAK }
 
 enum class Verdict { CORRECT, ACCENTS_ONLY, WRONG }
@@ -18,7 +18,8 @@ class Lesson(
 )
 
 /**
- * One practice sentence.
+ * One practice sentence. [prompt] is the sentence in the course's prompt language, which is what
+ * the learner translates from.
  *
  * [id] is what saved review progress refers to, so the wording can be corrected freely. Never change
  * or reuse an ID, even after deleting its exercise: a new exercise takes the next unused number.
@@ -28,7 +29,7 @@ class Lesson(
  * shows "vengas" but also accepts "tú vengas". [alsoAccepted] covers rewordings that groups can't
  * express, such as swapping the two clauses of a sentence.
  */
-class Exercise(val id: String, val english: String, pattern: String, vararg alsoAccepted: String) {
+class Exercise(val id: String, val prompt: String, pattern: String, vararg alsoAccepted: String) {
     private val expanded = expand(pattern)
     private val wordings = expanded + alsoAccepted.flatMap(::expand)
 

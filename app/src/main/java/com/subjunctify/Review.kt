@@ -113,14 +113,14 @@ fun List<ReviewCard>.due(mode: Mode, now: Instant): List<ReviewCard> =
 fun List<ReviewCard>.nextSession(mode: Mode, now: Instant): List<String> =
     due(mode, now).sortedBy { it.dueAt }.take(MAXIMUM_SESSION_SIZE).map { it.exerciseId }.shuffled()
 
-/** When the next card falls due, as in "tomorrow". Null when there are no cards. */
+/** When the next card falls due, in Spanish, as in "mañana". Null when there are no cards. */
 fun List<ReviewCard>.nextReview(now: Instant, zone: ZoneId): String? {
     val dueAt = minOfOrNull { it.dueAt } ?: return null
     val today: LocalDate = now.atZone(zone).toLocalDate()
     val dueDay: LocalDate = Instant.ofEpochMilli(dueAt).atZone(zone).toLocalDate()
     return when (val days = ChronoUnit.DAYS.between(today, dueDay)) {
-        in Long.MIN_VALUE..0 -> "later today"
-        1L -> "tomorrow"
-        else -> "in $days days"
+        in Long.MIN_VALUE..0 -> "hoy, más tarde"
+        1L -> "mañana"
+        else -> "dentro de $days días"
     }
 }

@@ -161,9 +161,9 @@ class ReviewTest {
     fun nextReviewIsDescribedInCalendarDays() {
         fun describe(dueAt: Long) =
             listOf(ReviewCard(exerciseId,Mode.TRANSLATE, dueAt = dueAt)).nextReview(evening, zone)
-        assertEquals("later today", describe(evening.plus(Duration.ofMinutes(10)).toEpochMilli()))
-        assertEquals("tomorrow", describe(startOfDay(2026, 11, 6)))
-        assertEquals("in 3 days", describe(startOfDay(2026, 11, 8)))
+        assertEquals("hoy, más tarde", describe(evening.plus(Duration.ofMinutes(10)).toEpochMilli()))
+        assertEquals("mañana", describe(startOfDay(2026, 11, 6)))
+        assertEquals("dentro de 3 días", describe(startOfDay(2026, 11, 8)))
     }
 
     @Test
@@ -171,7 +171,7 @@ class ReviewTest {
         val exercises = courses.flatMap { it.lessons }.flatMap { it.exercises }.distinct()
         val duplicates = exercises.groupBy { it.id }.filterValues { it.size > 1 }.keys
         assertEquals(emptySet<String>(), duplicates)
-        val format = Regex("""(es-subj|es-b2|ca-a1)-\d{3,}""")
+        val format = Regex("""(es-subj|es-b2|ca-a1|ca-ara|ca-verb)-\d{3,}""")
         for (exercise in exercises) assertTrue(exercise.id, format.matches(exercise.id))
     }
 
@@ -240,10 +240,30 @@ class ReviewTest {
 
     @Test
     fun catalanLessonsAreA1AndCategorised() {
-        val catalan = courses.first { it.language == Language.CATALAN }
-        for (lesson in catalan.lessons) {
+        val catalan = courses.filter { it.language == Language.CATALAN }
+        assertEquals(listOf("Catalán", "CPNL", "Verbos catalanes"), catalan.map { it.title })
+        for (lesson in catalan.flatMap { it.lessons }) {
             assertEquals(lesson.title, "A1", lesson.level)
             assertTrue(lesson.title, !lesson.category.isNullOrBlank())
         }
+    }
+
+    @Test
+    fun cpnlCourseHasTheNineAraUnitsAndKeepsItsReviewsToItself() {
+        val cpnl = courses.first { it.title == "CPNL" }
+        val catalan = courses.first { it.title == "Catalán" }
+        assertEquals((1..9).map { "ca-ara-lesson-%02d".format(it) }, cpnl.lessons.map { it.id })
+        val card = ReviewCard(cpnl.lessons.first().exercises.first().id, Mode.TRANSLATE)
+        assertEquals(listOf(card), listOf(card).inCourse(cpnl))
+        assertTrue(listOf(card).inCourse(catalan).isEmpty())
+    }
+
+    @Test
+    fun verbCourseHasTheTwentyVerbsAndKeepsItsReviewsToItself() {
+        val verbs = courses.first { it.title == "Verbos catalanes" }
+        assertEquals((1..20).map { "ca-verb-lesson-%02d".format(it) }, verbs.lessons.map { it.id })
+        val card = ReviewCard(verbs.lessons.first().exercises.first().id, Mode.LISTEN)
+        assertEquals(listOf(card), listOf(card).inCourse(verbs))
+        for (other in courses.filter { it !== verbs }) assertTrue(listOf(card).inCourse(other).isEmpty())
     }
 }

@@ -88,18 +88,18 @@ class Listener(context: Context, private val language: Language, private val onH
     private fun describe(error: Int): String = when (error) {
         SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> NOT_HEARD
         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-            "CatLang needs microphone access for speaking. Allow it in the app's settings."
+            "CatLang necesita acceso al micrófono para los ejercicios orales. Permítelo en los ajustes de la aplicación."
         SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
-            "Your device's speech recognition doesn't support ${language.displayName} yet. " +
-                "You may be able to add it in its language settings."
+            "El reconocimiento de voz de tu dispositivo todavía no admite el ${language.displayName}. " +
+                "Quizá puedas añadirlo en sus ajustes de idioma."
         SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
         SpeechRecognizer.ERROR_SERVER, SpeechRecognizer.ERROR_SERVER_DISCONNECTED ->
-            "Couldn't reach the speech recognition service. Check your connection and try again."
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Speech recognition is busy. Try again in a moment."
-        else -> "Speech recognition stopped unexpectedly. Try again."
+            "No se ha podido conectar con el servicio de reconocimiento de voz. Comprueba la conexión y vuelve a intentarlo."
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "El reconocimiento de voz está ocupado. Vuelve a intentarlo en un momento."
+        else -> "El reconocimiento de voz se ha detenido de forma inesperada. Vuelve a intentarlo."
     }
 
     private companion object {
-        const val NOT_HEARD = "Didn't catch that. Tap the microphone and try again."
+        const val NOT_HEARD = "No te he entendido. Toca el micrófono y vuelve a intentarlo."
     }
 }

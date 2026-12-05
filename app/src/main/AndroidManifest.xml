@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Progress is kept in Supabase. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- For speaking exercises. Asked for the first time one is started. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
