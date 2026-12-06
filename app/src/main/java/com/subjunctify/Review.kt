@@ -19,11 +19,12 @@ private const val MAXIMUM_SESSION_SIZE = 20
 private val RETRY_DELAY: Duration = Duration.ofMinutes(10)
 
 /**
- * Every sentence in the app by its ID, which is what [ReviewCard.exerciseId] stores. A lesson can
- * belong to more than one course, and its sentences then share one schedule across them.
+ * Every sentence and conjugation drill in the app by its ID, which is what [ReviewCard.exerciseId]
+ * stores. A lesson can belong to more than one course, and its sentences then share one schedule
+ * across them.
  */
 val exercisesById: Map<String, Exercise> =
-    courses.flatMap { it.lessons }.flatMap { it.exercises }.associateBy { it.id }
+    courses.flatMap { course -> course.lessons.flatMap { it.exercises } + course.conjugationDrills }.associateBy { it.id }
 
 /**
  * The schedule for one sentence in one mode: recognising a sentence by ear doesn't mean you can

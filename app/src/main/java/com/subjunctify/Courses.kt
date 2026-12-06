@@ -26,6 +26,8 @@ class Course(
     val lessons: List<Lesson>,
     /** Kept out of the opening screen, but its content stays in the app and in review lookups. */
     val hidden: Boolean = false,
+    /** Verbs to drill on their own, pronoun and infinitive to conjugated form. */
+    val conjugations: List<VerbConjugation> = emptyList(),
 ) {
     val exerciseIds: Set<String> = lessons.flatMap { it.exercises }.map { it.id }.toSet()
 }
@@ -69,9 +71,10 @@ val courses: List<Course> = listOf(
     Course(
         title = "Verbos catalanes",
         level = "A1",
-        description = "Los 20 verbos más frecuentes, en presente y en frases de cada día",
+        description = "Los 40 verbos más frecuentes, en presente y en frases de cada día",
         language = Language.CATALAN,
         promptLanguage = "español",
         lessons = catalanVerbLessons,
+        conjugations = catalanConjugations,
     ),
 )

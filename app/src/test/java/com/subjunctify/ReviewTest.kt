@@ -259,9 +259,9 @@ class ReviewTest {
     }
 
     @Test
-    fun verbCourseHasTheTwentyVerbsAndKeepsItsReviewsToItself() {
+    fun verbCourseHasTheFortyVerbsAndKeepsItsReviewsToItself() {
         val verbs = courses.first { it.title == "Verbos catalanes" }
-        assertEquals((1..20).map { "ca-verb-lesson-%02d".format(it) }, verbs.lessons.map { it.id })
+        assertEquals((1..40).map { "ca-verb-lesson-%02d".format(it) }, verbs.lessons.map { it.id })
         val card = ReviewCard(verbs.lessons.first().exercises.first().id, Mode.LISTEN)
         assertEquals(listOf(card), listOf(card).inCourse(verbs))
         for (other in courses.filter { it !== verbs }) assertTrue(listOf(card).inCourse(other).isEmpty())

@@ -92,6 +92,10 @@ import java.time.format.FormatStyle
 import kotlin.random.Random
 
 private const val MIXED_ROUND_SIZE = 15
+private const val CONJUGATION_ROUND_SIZE = 20
+
+/** Stands for every verb in [conjugationVerb][App], rather than one verb's index. */
+private const val ALL_VERBS = -1
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -150,6 +154,8 @@ private fun App() {
     var mode by rememberSaveable { mutableStateOf<Mode?>(null) }
     var reviewQueue by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
     var completedOpen by rememberSaveable { mutableStateOf(false) }
+    var conjugationsOpen by rememberSaveable { mutableStateOf(false) }
+    var conjugationVerb by rememberSaveable { mutableStateOf<Int?>(null) }
     var guidesOpen by rememberSaveable { mutableStateOf(false) }
     var guideIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var guideLevel by rememberSaveable { mutableStateOf(GUIDE_LEVELS.first()) }
@@ -202,7 +208,7 @@ private fun App() {
     val queue = reviewQueue
     when {
         queue != null && activeMode != null -> PracticeScreen(
-            title = "Repaso",
+            title = if (queue.all { it in conjugationIds }) "Repaso de conjugaciones" else "Repaso",
             exercises = remember(queue) { queue.mapNotNull(exercisesById::get) },
             language = course.language,
             mode = activeMode,
@@ -214,6 +220,40 @@ private fun App() {
                 mode = null
             },
         )
+        conjugationsOpen -> {
+            val verb = conjugationVerb
+            if (activeMode == null || verb == null) {
+                ConjugationsScreen(
+                    course = course,
+                    cards = store.cards,
+                    onBack = { conjugationsOpen = false },
+                    onPractise = {
+                        conjugationVerb = it
+                        mode = Mode.TRANSLATE
+                    },
+                    onReview = { exerciseIds ->
+                        mode = Mode.TRANSLATE
+                        reviewQueue = ArrayList(exerciseIds)
+                    },
+                )
+            } else {
+                val single = course.conjugations.getOrNull(verb)
+                PracticeScreen(
+                    title = single?.infinitive?.replaceFirstChar(Char::uppercase) ?: "Conjugaciones",
+                    exercises = remember(verb) { single?.drills ?: course.conjugationDrills },
+                    roundSize = if (single == null) CONJUGATION_ROUND_SIZE else Int.MAX_VALUE,
+                    language = course.language,
+                    mode = activeMode,
+                    onAnswered = onAnswered,
+                    canRetry = true,
+                    exitLabel = "Volver a las conjugaciones",
+                    onExit = {
+                        mode = null
+                        conjugationVerb = null
+                    },
+                )
+            }
+        }
         // Rotation reloads the rounds. Waiting for them means a round in progress keeps its place,
         // because its restored position would otherwise point into an empty list of sentences.
         completedOpen && lessonRounds == null -> Unit
@@ -245,6 +285,7 @@ private fun App() {
             cards = store.cards,
             lessonStartTimes = lessonStartTimes,
             onOpenCompleted = { completedOpen = true },
+            onOpenConjugations = { conjugationsOpen = true },
             onBack = { courseIndex = null },
             onOpen = { lessonIndex = it },
             onReview = { reviewMode, exerciseIds ->
@@ -416,6 +457,7 @@ private fun LessonListScreen(
     cards: Flow<List<ReviewCard>>,
     lessonStartTimes: Map<String, Instant>,
     onOpenCompleted: () -> Unit,
+    onOpenConjugations: () -> Unit,
     onBack: () -> Unit,
     onOpen: (Int) -> Unit,
     onReview: (Mode, List<String>) -> Unit,
@@ -429,6 +471,14 @@ private fun LessonListScreen(
                 onClick = onOpenCompleted,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             )
+            if (course.conjugations.isNotEmpty()) {
+                ConjugationsCard(
+                    verbCount = course.conjugations.size,
+                    dueCount = loadedCards?.conjugationsIn(course)?.due(Mode.TRANSLATE, currentTime())?.size ?: 0,
+                    onClick = onOpenConjugations,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                )
+            }
             loadedCards?.let {
                 ReviewPanel(
                     course = course,
@@ -583,6 +633,123 @@ private fun CompletedLessonsScreen(
                             Text(exercise.answer, fontWeight = FontWeight.Bold)
                             Text(exercise.prompt, style = MaterialTheme.typography.bodyMedium)
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConjugationsCard(verbCount: Int, dueCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Conjugaciones", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = when (dueCount) {
+                        0 -> "Pronombre e infinitivo de $verbCount verbos, a la forma del presente"
+                        1 -> "1 forma por repasar"
+                        else -> "$dueCount formas por repasar"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Text("→", style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
+/**
+ * Drills the present tense on its own: a pronoun and an infinitive, answered with the form. [onPractise]
+ * takes a verb's index in the course, or [ALL_VERBS] for a mixed round.
+ */
+@Composable
+private fun ConjugationsScreen(
+    course: Course,
+    cards: Flow<List<ReviewCard>>,
+    onBack: () -> Unit,
+    onPractise: (Int) -> Unit,
+    onReview: (List<String>) -> Unit,
+) {
+    val loadedCards by cards.collectAsState(initial = null)
+    val now = currentTime()
+    val drillCards = loadedCards?.conjugationsIn(course)
+    AppScaffold(title = "Conjugaciones", onBack = onBack) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 16.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "review") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Repaso", style = MaterialTheme.typography.titleMedium)
+                        val due = drillCards?.due(Mode.TRANSLATE, now)?.size ?: 0
+                        when {
+                            drillCards == null -> Unit
+                            due > 0 -> {
+                                Text(if (due == 1) "1 forma pendiente" else "$due formas pendientes")
+                                Button(
+                                    onClick = { onReview(drillCards.nextSession(Mode.TRANSLATE, now)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("Repasar conjugaciones ($due)") }
+                            }
+                            drillCards.isNotEmpty() -> Text(
+                                "Todo al día. Próximo repaso: ${drillCards.nextReview(now, ZoneId.systemDefault())}.",
+                            )
+                            else -> Text("Practica un verbo y sus formas volverán aquí para que las repases.")
+                        }
+                    }
+                }
+            }
+            item(key = "mixed") {
+                OutlinedButton(onClick = { onPractise(ALL_VERBS) }, Modifier.fillMaxWidth()) {
+                    Text("Practica $CONJUGATION_ROUND_SIZE formas al azar")
+                }
+            }
+            item(key = "verbs-heading") {
+                Text(
+                    text = "O elige un verbo",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            itemsIndexed(course.conjugations) { index, verb ->
+                Card(Modifier.fillMaxWidth().clickable { onPractise(index) }) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(verb.infinitive, style = MaterialTheme.typography.titleMedium)
+                            Text(verb.meaning, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text(
+                            text = verb.category,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
             }
@@ -764,11 +931,13 @@ private fun PracticeScreen(
     val shuffled = remember(exercises, shuffleSeed) { exercises.shuffled(Random(shuffleSeed)).take(roundSize) }
 
     val total = shuffled.size
+    val conjugating = remember(shuffled) { shuffled.all { it.id in conjugationIds } }
     if (index == total) {
         ResultScreen(
             title = title,
             score = score,
             total = total,
+            unit = if (conjugating) "formas correctas" else "frases correctas",
             onRetry = if (canRetry) {
                 {
                     index = 0
@@ -835,7 +1004,10 @@ private fun PracticeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = listOfNotNull("Frase ${index + 1} de $total", exercise.concept).joinToString(" · "),
+                text = listOfNotNull(
+                    "${if (conjugating) "Forma" else "Frase"} ${index + 1} de $total",
+                    exercise.concept,
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.labelLarge,
             )
             LinearProgressIndicator(
@@ -844,7 +1016,8 @@ private fun PracticeScreen(
             )
 
             when (mode) {
-                Mode.TRANSLATE -> TranslatePrompt(exercise, language)
+                Mode.TRANSLATE ->
+                    if (exercise.id in conjugationIds) ConjugatePrompt(exercise) else TranslatePrompt(exercise, language)
                 Mode.LISTEN -> ListenPrompt(exercise, language, autoPlay = verdict == null)
                 // A fresh listener for each sentence, so a problem with the last one doesn't linger.
                 Mode.SPEAK -> key(exercise.id) {
@@ -897,7 +1070,15 @@ private fun PracticeScreen(
                         verdict = null
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (index + 1 == total) "Ver resultados" else "Siguiente frase") }
+                ) {
+                    Text(
+                        when {
+                            index + 1 == total -> "Ver resultados"
+                            conjugating -> "Siguiente forma"
+                            else -> "Siguiente frase"
+                        },
+                    )
+                }
             }
         }
     }
@@ -910,6 +1091,29 @@ private fun TranslatePrompt(exercise: Exercise, language: Language) {
             Text("Traduce al ${language.displayName}", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(4.dp))
             Text(exercise.prompt, style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+/** The prompt is "pronoun (infinitive)", as the drills build it. */
+@Composable
+private fun ConjugatePrompt(exercise: Exercise) {
+    val pronoun = exercise.prompt.substringBefore(" (")
+    val infinitive = exercise.prompt.substringAfter(" (").removeSuffix(")")
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Conjuga en presente", style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = buildAnnotatedString {
+                    append(pronoun)
+                    append("  ")
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)) {
+                        append(infinitive)
+                    }
+                },
+                style = MaterialTheme.typography.headlineMedium,
+            )
         }
     }
 }
@@ -1070,6 +1274,7 @@ private fun ResultScreen(
     title: String,
     score: Int,
     total: Int,
+    unit: String,
     onRetry: (() -> Unit)?,
     exitLabel: String,
     onExit: () -> Unit,
@@ -1081,7 +1286,7 @@ private fun ResultScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         ) {
             Text("$score / $total", style = MaterialTheme.typography.displayMedium)
-            Text("frases correctas", style = MaterialTheme.typography.bodyLarge)
+            Text(unit, style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(12.dp))
             if (onRetry != null) {
                 Button(onClick = onRetry, Modifier.fillMaxWidth()) { Text("Practicar otra vez") }
