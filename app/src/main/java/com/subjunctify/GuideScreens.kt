@@ -18,12 +18,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -37,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -98,7 +102,7 @@ internal fun GuideListScreen(onBack: () -> Unit, onOpen: (Int) -> Unit) {
                         Column(Modifier.weight(1f)) {
                             Text(guide.title, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                text = "${guide.practice.values.sumOf { it.size }} frases",
+                                text = "${guide.sentenceCount} frases",
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(top = 4.dp),
                             )
@@ -118,12 +122,14 @@ internal fun GuideListScreen(onBack: () -> Unit, onOpen: (Int) -> Unit) {
 /** Guides already parsed, by file, so going back and forth doesn't read them again. */
 private val parsedGuides = ConcurrentHashMap<String, List<Block>>()
 
-/** One guide: the practice buttons at the top, a choice of level then one per mode, then the guide. */
+/** One guide: the practice panel at the top (a level, a concept, then one button per mode), then the guide. */
 @Composable
 internal fun GuideScreen(
     guide: Guide,
     level: String,
+    concept: Int,
     onLevel: (String) -> Unit,
+    onConcept: (Int) -> Unit,
     onBack: () -> Unit,
     onPractise: (Mode) -> Unit,
 ) {
@@ -141,7 +147,7 @@ internal fun GuideScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            item(key = "practice") { GuidePracticePanel(guide, level, onLevel, onPractise) }
+            item(key = "practice") { GuidePracticePanel(guide, level, concept, onLevel, onConcept, onPractise) }
             val loaded = blocks
             if (loaded == null) {
                 item(key = "loading") {
@@ -156,9 +162,17 @@ internal fun GuideScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GuidePracticePanel(guide: Guide, level: String, onLevel: (String) -> Unit, onPractise: (Mode) -> Unit) {
+private fun GuidePracticePanel(
+    guide: Guide,
+    level: String,
+    concept: Int,
+    onLevel: (String) -> Unit,
+    onConcept: (Int) -> Unit,
+    onPractise: (Mode) -> Unit,
+) {
     val levels = GUIDE_LEVELS.filter { it in guide.practice }
-    val count = guide.practice[level]?.size ?: 0
+    val sets = guide.practice[level].orEmpty()
+    val selected = concept.coerceIn(0, (sets.size - 1).coerceAtLeast(0))
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         colors = CardDefaults.cardColors(
@@ -177,10 +191,40 @@ private fun GuidePracticePanel(guide: Guide, level: String, onLevel: (String) ->
                     ) { Text(l) }
                 }
             }
-            Text(
-                text = "${minOf(GUIDE_ROUND_SIZE, count)} frases al azar de $count",
-                style = MaterialTheme.typography.labelLarge,
-            )
+            Text("Elige un tema", style = MaterialTheme.typography.labelLarge)
+            Column(Modifier.selectableGroup()) {
+                sets.forEachIndexed { index, set ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = index == selected,
+                                onClick = { onConcept(index) },
+                                role = Role.RadioButton,
+                            )
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = index == selected, onClick = null)
+                        Text(
+                            text = set.concept,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f).padding(start = 8.dp),
+                        )
+                        Text(
+                            text = "${set.exercises.size}",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            }
+            sets.getOrNull(selected)?.let { set ->
+                Text(
+                    text = "${set.concept}: las ${set.exercises.size} frases",
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
             PractiseButtons(Language.CATALAN, promptLanguage = "español", onPractise)
         }
     }

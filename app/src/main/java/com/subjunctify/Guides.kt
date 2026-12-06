@@ -7,8 +7,8 @@ package com.subjunctify
 
 val GUIDE_LEVELS = listOf("A1", "A2", "B1")
 
-/** How many of a level's sentences one round asks, picked at random. */
-const val GUIDE_ROUND_SIZE = 20
+/** One concept's practice sentences at one level: a round asks all of them, so the set is always the same. */
+class GuidePracticeSet(val concept: String, val exercises: List<Exercise>)
 
 class Guide(
     val id: String,
@@ -18,22 +18,29 @@ class Guide(
     practice: Map<String, List<GuideTopic>>,
 ) {
     /**
-     * The practice sentences by level, numbered in order within each level for their IDs, as in the
-     * web app: "guide-pronouns-A1-1". They aren't in spaced repetition, so nothing saved uses the IDs.
+     * The practice sentences by level, then by concept (the section of the guide they practise). IDs
+     * are numbered in order within each level, as in the web app: "guide-pronouns-A1-1". They aren't
+     * in spaced repetition, so nothing saved uses the IDs.
      */
-    val practice: Map<String, List<Exercise>> = GUIDE_LEVELS.filter { it in practice }.associateWith { level ->
-        practice.getValue(level)
-            .flatMap { topic -> topic.sentences.map { topic.concept to it } }
-            .mapIndexed { i, (concept, sentence) ->
-                Exercise(
-                    "guide-$id-$level-${i + 1}",
-                    sentence.spanish,
-                    sentence.pattern,
-                    *sentence.alsoAccepted.toTypedArray(),
-                    concept = concept,
-                )
-            }
+    val practice: Map<String, List<GuidePracticeSet>> = GUIDE_LEVELS.filter { it in practice }.associateWith { level ->
+        var number = 0
+        practice.getValue(level).map { topic ->
+            GuidePracticeSet(
+                topic.concept,
+                topic.sentences.map { sentence ->
+                    Exercise(
+                        "guide-$id-$level-${++number}",
+                        sentence.spanish,
+                        sentence.pattern,
+                        *sentence.alsoAccepted.toTypedArray(),
+                        concept = topic.concept,
+                    )
+                },
+            )
+        }
     }
+
+    val sentenceCount: Int get() = practice.values.sumOf { sets -> sets.sumOf { it.exercises.size } }
 }
 
 val guides: List<Guide> = listOf(

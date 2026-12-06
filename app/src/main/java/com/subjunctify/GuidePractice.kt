@@ -2,7 +2,7 @@ package com.subjunctify
 
 // The Grammar Guide's practice sentences, ported from the sibling web project
 // (../catalan/src/guides/practice). Each guide has one list per CEFR level, grouped by the section of
-// the guide it practises (its `concept`). A sentence is s(spanish, pattern, alsoAccepted...), where
+// the guide it practises (its `concept`); each concept is practised as its own fixed set. A sentence is s(spanish, pattern, alsoAccepted...), where
 // `pattern` and `alsoAccepted` work as in Exercise, so {a|b} marks interchangeable wording.
 //
 // The sentences' IDs come from their position (see Guides.kt), as in the web app. They aren't in

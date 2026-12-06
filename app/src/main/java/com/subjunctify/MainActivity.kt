@@ -153,6 +153,7 @@ private fun App() {
     var guidesOpen by rememberSaveable { mutableStateOf(false) }
     var guideIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var guideLevel by rememberSaveable { mutableStateOf(GUIDE_LEVELS.first()) }
+    var guideConcept by rememberSaveable { mutableIntStateOf(0) }
 
     val context = LocalContext.current
     val store = remember { ReviewStore.get(context) }
@@ -167,10 +168,18 @@ private fun App() {
         GrammarGuide(
             guideIndex = guideIndex,
             level = guideLevel,
+            concept = guideConcept,
             mode = mode,
             onClose = { guidesOpen = false },
-            onOpen = { guideIndex = it },
-            onLevel = { guideLevel = it },
+            onOpen = {
+                guideIndex = it
+                guideConcept = 0
+            },
+            onLevel = {
+                guideLevel = it
+                guideConcept = 0
+            },
+            onConcept = { guideConcept = it },
             onMode = { mode = it },
         )
         return
@@ -271,26 +280,31 @@ private fun App() {
 private fun GrammarGuide(
     guideIndex: Int?,
     level: String,
+    concept: Int,
     mode: Mode?,
     onClose: () -> Unit,
     onOpen: (Int?) -> Unit,
     onLevel: (String) -> Unit,
+    onConcept: (Int) -> Unit,
     onMode: (Mode?) -> Unit,
 ) {
     val guide = guideIndex?.let { guides.getOrNull(it) }
+    val sets = guide?.practice?.get(level).orEmpty()
+    val set = sets.getOrNull(concept) ?: sets.firstOrNull()
     when {
         guide == null -> GuideListScreen(onBack = onClose, onOpen = onOpen)
         mode == null -> GuideScreen(
             guide = guide,
             level = level,
+            concept = concept,
             onLevel = onLevel,
+            onConcept = onConcept,
             onBack = { onOpen(null) },
             onPractise = onMode,
         )
         else -> PracticeScreen(
-            title = "${guide.title} $level",
-            exercises = guide.practice[level].orEmpty(),
-            roundSize = GUIDE_ROUND_SIZE,
+            title = "$level · ${set?.concept.orEmpty()}",
+            exercises = set?.exercises.orEmpty(),
             language = Language.CATALAN,
             mode = mode,
             onAnswered = { _, _, _ -> },
