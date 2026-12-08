@@ -10,7 +10,8 @@ package com.subjunctify
 
 class GuideSentence(val spanish: String, val pattern: String, val alsoAccepted: List<String>)
 
-class GuideTopic(val concept: String, val sentences: List<GuideSentence>)
+/** [heading] is how the guide's heading (### or ####) for the section the concept practises starts, within its level. */
+class GuideTopic(val concept: String, val heading: String, val sentences: List<GuideSentence>)
 
 private fun s(spanish: String, pattern: String, vararg alsoAccepted: String) =
     GuideSentence(spanish, pattern, alsoAccepted.toList())
@@ -21,6 +22,7 @@ private fun s(spanish: String, pattern: String, vararg alsoAccepted: String) =
 private val nounsA1 = listOf(
     GuideTopic(
         concept = "Gender of nouns",
+        heading = "1. Gender of Nouns",
         sentences = listOf(
             // masculine: consonant, -o, -e, -u
             s("El gato es negro.", "El gat és negre."),
@@ -42,6 +44,7 @@ private val nounsA1 = listOf(
     ),
     GuideTopic(
         concept = "Plurals",
+        heading = "2. Number: Forming Plurals",
         sentences = listOf(
             // add -s
             s("Tengo dos gatos.", "Tinc dos gats."),
@@ -58,6 +61,7 @@ private val nounsA1 = listOf(
     ),
     GuideTopic(
         concept = "Indefinite articles",
+        heading = "3. Indefinite Articles",
         sentences = listOf(
             // un
             s("Tengo un coche.", "Tinc un cotxe."),
@@ -79,6 +83,7 @@ private val nounsA1 = listOf(
     ),
     GuideTopic(
         concept = "Definite articles",
+        heading = "4. Definite Articles",
         sentences = listOf(
             // el
             s("El niño juega.", "El nen juga."),
@@ -96,6 +101,7 @@ private val nounsA1 = listOf(
     ),
     GuideTopic(
         concept = "The apostrophe rule",
+        heading = "The Apostrophe Rule",
         sentences = listOf(
             // l' before a vowel or h
             s("El hombre es alto.", "L'home és alt."),
@@ -116,6 +122,7 @@ private val nounsA1 = listOf(
 private val nounsA2 = listOf(
     GuideTopic(
         concept = "Contractions",
+        heading = "1. Preposition + Article Contractions",
         sentences = listOf(
             // al, als
             s("Voy al mercado.", "Vaig al mercat."),
@@ -146,6 +153,7 @@ private val nounsA2 = listOf(
     ),
     GuideTopic(
         concept = "Spelling changes in plurals",
+        heading = "2. Spelling Changes in Plurals and Feminines",
         sentences = listOf(
             // -ca to -ques
             s("Las vacas comen hierba.", "Les vaques mengen herba."),
@@ -165,6 +173,7 @@ private val nounsA2 = listOf(
     ),
     GuideTopic(
         concept = "More plural rules",
+        heading = "3. Additional Plural Rules",
         sentences = listOf(
             // stressed vowel: -ns
             s("Compro dos panes.", "Compro dos pans."),
@@ -185,6 +194,7 @@ private val nounsA2 = listOf(
     ),
     GuideTopic(
         concept = "Irregular gender pairs",
+        heading = "4. Irregular Gender Pairs",
         sentences = listOf(
             s("El hombre y la mujer hablan.", "L'home i la dona parlen."),
             s("Hay tres mujeres.", "Hi ha tres dones."),
@@ -200,6 +210,7 @@ private val nounsA2 = listOf(
 private val nounsB1 = listOf(
     GuideTopic(
         concept = "The personal article",
+        heading = "1. The Personal Article",
         sentences = listOf(
             // en, l' (masculine)
             s("Marc viene mañana.", "{En|El} Marc ve demà."),
@@ -218,6 +229,7 @@ private val nounsB1 = listOf(
     ),
     GuideTopic(
         concept = "The neuter article",
+        heading = "2. The Neuter Article",
         sentences = listOf(
             s("Lo mejor de todo es que vendrás.", "El millor de tot és que vindràs."),
             s("No sabes lo que pasó ayer.", "No saps el que va passar ahir."),
@@ -229,6 +241,7 @@ private val nounsB1 = listOf(
     ),
     GuideTopic(
         concept = "Nouns that change meaning with gender",
+        heading = "3. Nouns That Change Meaning According to Gender",
         sentences = listOf(
             // el clau, la clau
             s("Necesito un clavo para el cuadro.", "Necessito un clau per al quadre."),
@@ -255,6 +268,7 @@ private val nounsB1 = listOf(
     ),
     GuideTopic(
         concept = "Ambiguous and epicene nouns",
+        heading = "4. Nouns of Ambiguous or Epicene Gender",
         sentences = listOf(
             s("Me gusta mucho el mar.", "M'agrada molt {el|la} mar."),
             s("El azúcar está en el armario.", "El sucre {és|està} a l'armari."),
@@ -266,6 +280,7 @@ private val nounsB1 = listOf(
     ),
     GuideTopic(
         concept = "When to omit articles",
+        heading = "5. When to Omit Articles",
         sentences = listOf(
             // professions after ser
             s("Soy ingeniero.", "{Soc|Sóc} enginyer."),
@@ -301,6 +316,7 @@ val nounsPractice: Map<String, List<GuideTopic>> =
 private val pronounsA1 = listOf(
     GuideTopic(
         concept = "Subject pronouns",
+        heading = "1. Subject Pronouns",
         sentences = listOf(
             // jo
             s("Yo soy de Barcelona.", "Jo {soc|sóc} de Barcelona."),
@@ -343,6 +359,7 @@ private val pronounsA1 = listOf(
     ),
     GuideTopic(
         concept = "Stressed pronouns",
+        heading = "2. Stressed Pronouns after Prepositions",
         sentences = listOf(
             // mi
             s("Este regalo es para mí.", "Aquest regal és per a mi."),
@@ -383,6 +400,7 @@ private val pronounsA1 = listOf(
     ),
     GuideTopic(
         concept = "Possessives",
+        heading = "3. Possessive Pronouns and Determiners",
         sentences = listOf(
             // el meu
             s("Mi coche es rojo.", "El meu cotxe és vermell."),
@@ -424,6 +442,7 @@ private val pronounsA1 = listOf(
     ),
     GuideTopic(
         concept = "Demonstratives",
+        heading = "4. Demonstrative Pronouns",
         sentences = listOf(
             // aquest
             s("Este jersey es muy caro.", "Aquest jersei és molt car."),
@@ -463,6 +482,7 @@ private val pronounsA1 = listOf(
 private val pronounsA2 = listOf(
     GuideTopic(
         concept = "Weak pronoun forms",
+        heading = "1. How Weak Pronouns Change Shape",
         sentences = listOf(
             // reinforced: before a consonant
             s("Me ducho por la mañana.", "Em dutxo {al|pel} matí."),
@@ -482,6 +502,7 @@ private val pronounsA2 = listOf(
     ),
     GuideTopic(
         concept = "Reflexive pronouns",
+        heading = "2. Reflexive Pronouns",
         sentences = listOf(
             // em
             s("Me llamo Anna.", "Em dic Anna."),
@@ -504,6 +525,7 @@ private val pronounsA2 = listOf(
     ),
     GuideTopic(
         concept = "Direct object pronouns",
+        heading = "3. Direct Object Pronouns",
         sentences = listOf(
             // el, l", -lo, "l
             s("¿Conoces a mi hermano? Sí, lo conozco.", "Coneixes el meu germà? Sí, el conec."),
@@ -530,6 +552,7 @@ private val pronounsA2 = listOf(
     ),
     GuideTopic(
         concept = "Indirect object pronouns",
+        heading = "4. Indirect Object Pronouns",
         sentences = listOf(
             // li
             s("Le doy el libro a María.", "Li dono el llibre a la Maria."),
@@ -550,6 +573,7 @@ private val pronounsA2 = listOf(
     ),
     GuideTopic(
         concept = "Interrogatives and relatives",
+        heading = "5. Basic Interrogative & Relative Pronouns",
         sentences = listOf(
             // qui
             s("¿Quién viene a la fiesta?", "Qui ve a la festa?"),
@@ -576,6 +600,7 @@ private val pronounsA2 = listOf(
 private val pronounsB1 = listOf(
     GuideTopic(
         concept = "The pronoun ho",
+        heading = "1. The Neutral Pronoun ho",
         sentences = listOf(
             s("¿Sabes que mañana lloverá? Sí, lo sé.", "Saps que demà plourà? Sí, ho sé."),
             s("No lo entiendo.", "No ho entenc."),
@@ -588,6 +613,7 @@ private val pronounsB1 = listOf(
     ),
     GuideTopic(
         concept = "The pronoun en",
+        heading = "2. The Pronoun en",
         sentences = listOf(
             // partitive
             s("¿Tienes hermanos? Sí, tengo dos.", "Tens germans? Sí, en tinc dos."),
@@ -604,6 +630,7 @@ private val pronounsB1 = listOf(
     ),
     GuideTopic(
         concept = "The pronoun hi",
+        heading = "3. The Pronoun hi",
         sentences = listOf(
             // places
             s("¿Vas a la playa? Sí, voy cada día.", "Vas a la platja? Sí, hi vaig cada dia."),
@@ -620,6 +647,7 @@ private val pronounsB1 = listOf(
     ),
     GuideTopic(
         concept = "Combining weak pronouns",
+        heading = "4. Combining Weak Pronouns",
         sentences = listOf(
             // l'hi, la hi, els hi, les hi
             s("¿Le das el libro a Marta? Sí, se lo doy.", "Dones el llibre a la Marta? Sí, l'hi dono."),
@@ -646,6 +674,7 @@ private val pronounsB1 = listOf(
     ),
     GuideTopic(
         concept = "Relative pronouns",
+        heading = "5. Advanced Relative Pronouns",
         sentences = listOf(
             // el qual, la qual, els quals, les quals
             s("La empresa para la que trabajo es internacional.", "L'empresa {per a|per} la qual treballo és internacional."),
@@ -679,6 +708,7 @@ val pronounsPractice: Map<String, List<GuideTopic>> =
 private val adjectivesA1 = listOf(
     GuideTopic(
         concept = "Two-ending adjectives",
+        heading = "A. Two-Ending Adjectives",
         sentences = listOf(
             s("El chico es alto y la chica también es alta.", "El noi és alt i la noia també és alta."),
             s("Tengo un coche verde.", "Tinc un cotxe verd."),
@@ -698,6 +728,7 @@ private val adjectivesA1 = listOf(
     ),
     GuideTopic(
         concept = "One-ending adjectives",
+        heading = "B. One-Ending Adjectives",
         sentences = listOf(
             s("Es un problema fácil.", "És un problema fàcil."),
             s("Es una pregunta fácil.", "És una pregunta fàcil."),
@@ -714,6 +745,7 @@ private val adjectivesA1 = listOf(
     ),
     GuideTopic(
         concept = "Plural adjectives",
+        heading = "2. Number Agreement",
         sentences = listOf(
             s("Los chicos son altos.", "Els nois són alts."),
             s("Las chicas son altas.", "Les noies són altes."),
@@ -729,6 +761,7 @@ private val adjectivesA1 = listOf(
     ),
     GuideTopic(
         concept = "Adjective placement",
+        heading = "3. Basic Adjective Placement",
         sentences = listOf(
             // after the noun
             s("Tengo un coche rojo.", "Tinc un cotxe vermell."),
@@ -749,6 +782,7 @@ private val adjectivesA1 = listOf(
 private val adjectivesA2 = listOf(
     GuideTopic(
         concept = "Spelling changes",
+        heading = "1. Orthographic Changes",
         sentences = listOf(
             // groc
             s("El coche es amarillo.", "El cotxe és groc."),
@@ -784,6 +818,7 @@ private val adjectivesA2 = listOf(
     ),
     GuideTopic(
         concept = "Consonant shifts",
+        heading = "2. Consonant Shifts in Gender",
         sentences = listOf(
             // -u to -va
             s("Tengo un coche nuevo.", "Tinc un cotxe nou."),
@@ -813,6 +848,7 @@ private val adjectivesA2 = listOf(
     ),
     GuideTopic(
         concept = "Masculine plurals",
+        heading = "3. Masculine Plural Irregularities",
         sentences = listOf(
             s("Los gatos son grises.", "Els gats són grisos."),
             s("Los pasteles son dulces.", "Els pastissos són dolços."),
@@ -822,6 +858,7 @@ private val adjectivesA2 = listOf(
     ),
     GuideTopic(
         concept = "Comparatives",
+        heading = "4. Comparatives",
         sentences = listOf(
             s("Mi hermano es más alto que mi hermana.", "El meu germà és més alt que la meva germana."),
             s("Barcelona es más grande que Girona.", "Barcelona és més gran que Girona."),
@@ -842,6 +879,7 @@ private val adjectivesA2 = listOf(
 private val adjectivesB1 = listOf(
     GuideTopic(
         concept = "Position and meaning",
+        heading = "1. Meaning Changes Based on Position",
         sentences = listOf(
             // gran
             s("Gaudí fue un gran hombre.", "Gaudí va ser un gran home.", "Gaudí fou un gran home."),
@@ -865,6 +903,7 @@ private val adjectivesB1 = listOf(
     ),
     GuideTopic(
         concept = "Shortened forms",
+        heading = "2. Apocopation",
         sentences = listOf(
             s("Es un buen libro.", "És un bon llibre."),
             s("Ha sido un buen año.", "Ha {estat|sigut} un bon any."),
@@ -876,6 +915,7 @@ private val adjectivesB1 = listOf(
     ),
     GuideTopic(
         concept = "Superlatives",
+        heading = "3. Superlatives",
         sentences = listOf(
             // relative
             s("Es la ciudad más bonita del mundo.", "És la ciutat més bonica del món."),
@@ -895,6 +935,7 @@ private val adjectivesB1 = listOf(
     ),
     GuideTopic(
         concept = "Adjectives as nouns",
+        heading = "4. Nominalization of Adjectives",
         sentences = listOf(
             s("¿Qué jersey prefieres, el rojo o el azul?", "Quin jersei prefereixes, el vermell o el blau?"),
             s("¿Qué camisa quieres? La blanca.", "Quina camisa vols? La blanca."),
@@ -907,6 +948,7 @@ private val adjectivesB1 = listOf(
     ),
     GuideTopic(
         concept = "Invariable adjectives",
+        heading = "5. Compound & Invariable Adjectives",
         sentences = listOf(
             s("Llevo unos pantalones naranja.", "Porto uns pantalons taronja."),
             s("Compro unas camisetas naranja.", "Compro unes samarretes taronja."),
@@ -930,6 +972,7 @@ val adjectivesPractice: Map<String, List<GuideTopic>> =
 private val adverbsA1 = listOf(
     GuideTopic(
         concept = "Adverbs of place",
+        heading = "1. Adverbs of Place",
         sentences = listOf(
             s("Ven aquí, por favor.", "Vine aquí, si us plau."),
             s("Espérame aquí.", "Espera'm aquí."),
@@ -947,6 +990,7 @@ private val adverbsA1 = listOf(
     ),
     GuideTopic(
         concept = "Adverbs of time",
+        heading = "2. Adverbs of Time",
         sentences = listOf(
             s("Ahora estudio catalán.", "Ara estudio català."),
             s("Hoy no trabajo.", "Avui no treballo."),
@@ -963,6 +1007,7 @@ private val adverbsA1 = listOf(
     ),
     GuideTopic(
         concept = "Adverbs of quantity",
+        heading = "3. Adverbs of Quantity",
         sentences = listOf(
             // invariable as adverbs
             s("Ellos trabajan mucho.", "Ells treballen molt."),
@@ -982,6 +1027,7 @@ private val adverbsA1 = listOf(
     ),
     GuideTopic(
         concept = "Yes, no, also, neither, maybe",
+        heading = "4. Affirmation, Negation, and Doubt",
         sentences = listOf(
             s("Sí, quiero un café.", "Sí, vull un cafè."),
             s("No hablo alemán.", "No parlo alemany."),
@@ -995,6 +1041,7 @@ private val adverbsA1 = listOf(
     ),
     GuideTopic(
         concept = "Adverb placement",
+        heading = "5. Basic Placement Rules",
         sentences = listOf(
             s("Hablas bien el catalán.", "Parles bé {el |}català."),
             s("Ella canta muy bien.", "Ella canta molt bé."),
@@ -1008,6 +1055,7 @@ private val adverbsA1 = listOf(
 private val adverbsA2 = listOf(
     GuideTopic(
         concept = "Adverbs with -ment",
+        heading = "1. Forming Adverbs with -ment",
         sentences = listOf(
             s("Conduce rápidamente.", "Condueix ràpidament."),
             s("Camina lentamente.", "Camina lentament."),
@@ -1025,6 +1073,7 @@ private val adverbsA2 = listOf(
     ),
     GuideTopic(
         concept = "Good and well, bad and badly",
+        heading = "2. Adjective vs. Adverb Pairs",
         sentences = listOf(
             // bo, bé, ben
             s("Es un buen estudiante.", "És un bon estudiant."),
@@ -1044,6 +1093,7 @@ private val adverbsA2 = listOf(
     ),
     GuideTopic(
         concept = "Double negatives",
+        heading = "3. Double Negatives",
         sentences = listOf(
             s("No veo a nadie.", "No veig ningú."),
             s("No hay nadie en casa.", "No hi ha ningú a casa."),
@@ -1057,6 +1107,7 @@ private val adverbsA2 = listOf(
     ),
     GuideTopic(
         concept = "Comparing adverbs",
+        heading = "4. Comparatives of Adverbs",
         sentences = listOf(
             s("Ella corre más rápido que yo.", "Ella corre més {ràpidament|ràpid} que jo."),
             s("Vive menos lejos que antes.", "Viu menys lluny que abans."),
@@ -1075,6 +1126,7 @@ private val adverbsA2 = listOf(
 private val adverbsB1 = listOf(
     GuideTopic(
         concept = "Encara and ja",
+        heading = "A. Encara vs. Ja",
         sentences = listOf(
             s("Todavía llueve.", "Encara plou."),
             s("Todavía no he terminado.", "Encara no he acabat."),
@@ -1088,6 +1140,7 @@ private val adverbsB1 = listOf(
     ),
     GuideTopic(
         concept = "Aleshores, llavors and després",
+        heading = "B. Aleshores / Llavors vs. Després",
         sentences = listOf(
             s("Vivía en Girona; entonces era muy joven.", "Vivia a Girona; {aleshores|llavors} era molt jove."),
             s("Si no vienes, entonces me voy.", "Si no {vens|véns}, {llavors|aleshores} me'n vaig."),
@@ -1098,6 +1151,7 @@ private val adverbsB1 = listOf(
     ),
     GuideTopic(
         concept = "Només, tan sols and solament",
+        heading = "C. Només vs. Tan sols vs. Solament",
         sentences = listOf(
             s("Solo quería ayudar.", "{Només|Tan sols|Solament} volia ajudar."),
             s("Solo hablo un poco de catalán.", "{Només|Tan sols|Solament} parlo una mica de català."),
@@ -1106,6 +1160,7 @@ private val adverbsB1 = listOf(
     ),
     GuideTopic(
         concept = "Gaire, molt and gens",
+        heading = "D. Gaire vs. Molt vs. Gens",
         sentences = listOf(
             s("Es muy fácil.", "És molt fàcil."),
             s("No es nada fácil.", "No és gens fàcil."),
@@ -1118,6 +1173,7 @@ private val adverbsB1 = listOf(
     ),
     GuideTopic(
         concept = "Replacing adverbs with hi and en",
+        heading = "2. Replacing Adverbs with Pronouns",
         sentences = listOf(
             // hi
             s("¿Vas a menudo a la biblioteca? Sí, voy cada día.", "Vas sovint a la biblioteca? Sí, hi vaig cada dia."),
@@ -1131,6 +1187,7 @@ private val adverbsB1 = listOf(
     ),
     GuideTopic(
         concept = "Adverbial phrases",
+        heading = "3. Essential B1 Adverbial Phrases",
         sentences = listOf(
             s("¡Ya voy, enseguida!", "Ara vinc, de seguida!"),
             s("Vuelvo enseguida.", "Torno de seguida."),
@@ -1160,6 +1217,7 @@ val adverbsPractice: Map<String, List<GuideTopic>> =
 private val verbsA1 = listOf(
     GuideTopic(
         concept = "The three conjugations",
+        heading = "1. The Three Conjugations",
         sentences = listOf(
             s("Me gusta cantar.", "M'agrada cantar."),
             s("Quiero trabajar aquí.", "Vull treballar aquí."),
@@ -1171,6 +1229,7 @@ private val verbsA1 = listOf(
     ),
     GuideTopic(
         concept = "Present tense",
+        heading = "2. Present Indicative",
         sentences = listOf(
             // parlar
             s("Hablo catalán.", "{|Jo }parlo català."),
@@ -1210,6 +1269,7 @@ private val verbsA1 = listOf(
     ),
     GuideTopic(
         concept = "Essential irregular verbs",
+        heading = "3. Essential Irregular Verbs in the Present",
         sentences = listOf(
             // ser
             s("Soy de Valencia.", "{|Jo }{soc|sóc} de València."),
@@ -1244,6 +1304,7 @@ private val verbsA1 = listOf(
     ),
     GuideTopic(
         concept = "Ser and estar",
+        heading = "4. Ser vs. Estar",
         sentences = listOf(
             // ser
             s("Soy catalán.", "{|Jo }{soc|sóc} català."),
@@ -1260,6 +1321,7 @@ private val verbsA1 = listOf(
     ),
     GuideTopic(
         concept = "Reflexive verbs",
+        heading = "5. Reflexive Verbs",
         sentences = listOf(
             s("Me levanto a las siete.", "{Em llevo|M'aixeco} a les set."),
             s("¿Cuándo te levantas?", "Quan {et lleves|t'aixeques}?"),
@@ -1275,6 +1337,7 @@ private val verbsA1 = listOf(
 private val verbsA2 = listOf(
     GuideTopic(
         concept = "The periphrastic past",
+        heading = "1. The Periphrastic Preterite",
         sentences = listOf(
             s("Ayer fui al cine.", "Ahir vaig anar al {cinema|cine}."),
             s("Ayer trabajé mucho.", "Ahir vaig treballar molt."),
@@ -1289,6 +1352,7 @@ private val verbsA2 = listOf(
     ),
     GuideTopic(
         concept = "The present perfect",
+        heading = "2. The Present Perfect",
         sentences = listOf(
             s("Hoy he trabajado mucho.", "Avui he treballat molt."),
             s("Hoy he dormido bien.", "Avui he dormit bé."),
@@ -1308,6 +1372,7 @@ private val verbsA2 = listOf(
     ),
     GuideTopic(
         concept = "The imperfect",
+        heading = "3. The Imperfect",
         sentences = listOf(
             s("Antes hablaba poco catalán.", "Abans parlava poc català."),
             s("Mis padres trabajaban mucho.", "Els meus pares treballaven molt."),
@@ -1325,6 +1390,7 @@ private val verbsA2 = listOf(
     ),
     GuideTopic(
         concept = "The future",
+        heading = "4. The Simple Future",
         sentences = listOf(
             s("Mañana hablaré con ella.", "Demà parlaré amb ella."),
             s("¿Perderás el tren?", "Perdràs el tren?"),
@@ -1342,6 +1408,7 @@ private val verbsA2 = listOf(
     ),
     GuideTopic(
         concept = "The imperative",
+        heading = "5. The Affirmative Imperative",
         sentences = listOf(
             // tu
             s("¡Habla más alto!", "Parla més {fort|alt}!"),
@@ -1369,6 +1436,7 @@ private val verbsA2 = listOf(
 private val verbsB1 = listOf(
     GuideTopic(
         concept = "The conditional",
+        heading = "1. The Conditional",
         sentences = listOf(
             s("Hablaría con él.", "Parlaria amb ell."),
             s("Me gustaría ir al cine.", "M'agradaria anar al {cinema|cine}."),
@@ -1384,6 +1452,7 @@ private val verbsB1 = listOf(
     ),
     GuideTopic(
         concept = "The present subjunctive",
+        heading = "2. The Present Subjunctive",
         sentences = listOf(
             s("Quiero que vengas a la fiesta.", "Vull que vinguis a la festa."),
             s("Cuando tenga dinero, compraré un piso.", "Quan tingui diners, compraré un pis."),
@@ -1406,6 +1475,7 @@ private val verbsB1 = listOf(
     ),
     GuideTopic(
         concept = "The imperfect subjunctive",
+        heading = "3. The Imperfect Subjunctive",
         sentences = listOf(
             s("Si fuera rico, no trabajaría.", "Si fos ric, no treballaria."),
             s("Si tuviera tiempo, viajaría más.", "Si tingués temps, viatjaria més."),
@@ -1420,6 +1490,7 @@ private val verbsB1 = listOf(
     ),
     GuideTopic(
         concept = "Verbal periphrases",
+        heading = "4. Essential Verbal Periphrases",
         sentences = listOf(
             // haver de, caldre
             s("Tienes que estudiar más.", "Has d'estudiar més."),
@@ -1444,6 +1515,7 @@ private val verbsB1 = listOf(
     ),
     GuideTopic(
         concept = "Past participle agreement",
+        heading = "5. Agreement of the Past Participle",
         sentences = listOf(
             s("¿Has visto a María? Sí, la he visto.", "Has vist la Maria? Sí, l'he vista."),
             s("¿Has escrito la carta? Sí, la he escrito.", "Has escrit la carta? Sí, l'he escrita."),

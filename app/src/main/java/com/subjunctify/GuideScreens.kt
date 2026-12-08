@@ -122,7 +122,10 @@ internal fun GuideListScreen(onBack: () -> Unit, onOpen: (Int) -> Unit) {
 /** Guides already parsed, by file, so going back and forth doesn't read them again. */
 private val parsedGuides = ConcurrentHashMap<String, List<Block>>()
 
-/** One guide: the practice panel at the top (a level, a concept, then one button per mode), then the guide. */
+/**
+ * One guide: the practice panel at the top (a level, a concept, then one button per mode), then the
+ * part of the guide on the chosen level and concept.
+ */
 @Composable
 internal fun GuideScreen(
     guide: Guide,
@@ -154,10 +157,21 @@ internal fun GuideScreen(
                     CircularProgressIndicator(Modifier.padding(24.dp))
                 }
             } else {
-                items(loaded) { MarkdownBlock(it) }
+                items(selectedSection(guide, loaded, level, concept)) { MarkdownBlock(it) }
             }
         }
     }
+}
+
+/** The concept's index at [level], kept within the level's concepts, as the practice panel shows it. */
+private fun selectedConcept(guide: Guide, level: String, concept: Int): Int =
+    concept.coerceIn(0, (guide.practice[level].orEmpty().size - 1).coerceAtLeast(0))
+
+/** Only the part of the guide on the level and concept chosen in the practice panel. */
+private fun selectedSection(guide: Guide, blocks: List<Block>, level: String, concept: Int): List<Block> {
+    val sets = guide.practice[level].orEmpty()
+    val set = sets.getOrNull(selectedConcept(guide, level, concept)) ?: return emptyList()
+    return guideSection(blocks, level, set.heading, sets.map { it.heading })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -172,7 +186,7 @@ private fun GuidePracticePanel(
 ) {
     val levels = GUIDE_LEVELS.filter { it in guide.practice }
     val sets = guide.practice[level].orEmpty()
-    val selected = concept.coerceIn(0, (sets.size - 1).coerceAtLeast(0))
+    val selected = selectedConcept(guide, level, concept)
     Card(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         colors = CardDefaults.cardColors(

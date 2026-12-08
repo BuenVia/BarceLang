@@ -7,8 +7,11 @@ package com.subjunctify
 
 val GUIDE_LEVELS = listOf("A1", "A2", "B1")
 
-/** One concept's practice sentences at one level: a round asks all of them, so the set is always the same. */
-class GuidePracticeSet(val concept: String, val exercises: List<Exercise>)
+/**
+ * One concept's practice sentences at one level: a round asks all of them, so the set is always the
+ * same. [heading] is how the heading of the guide's section on the concept starts (see [guideSection]).
+ */
+class GuidePracticeSet(val concept: String, val heading: String, val exercises: List<Exercise>)
 
 class Guide(
     val id: String,
@@ -27,6 +30,7 @@ class Guide(
         practice.getValue(level).map { topic ->
             GuidePracticeSet(
                 topic.concept,
+                topic.heading,
                 topic.sentences.map { sentence ->
                     Exercise(
                         "guide-$id-$level-${++number}",
@@ -50,6 +54,49 @@ val guides: List<Guide> = listOf(
     Guide("adverbs", "Adverbios", "guides/adverbs.md", adverbsPractice),
     Guide("verbs", "Verbos", "guides/verbs.md", verbsPractice),
 )
+
+/**
+ * The part of a guide on one concept at one level, so only what is being practised is shown: the
+ * level's heading, then the section whose heading starts with [heading]. A ### section leaves out any
+ * #### part that is another concept's own section (in [others]); a #### part comes after its ###
+ * section's heading and introduction, without the other parts. Empty if the level or heading isn't found.
+ */
+fun guideSection(blocks: List<Block>, level: String, heading: String, others: Collection<String> = emptyList()): List<Block> {
+    fun headingAt(i: Int) = blocks[i] as? Block.Heading
+    fun Block.Heading.startsWith(prefix: String) = text.joinToString("") { it.text }.startsWith(prefix)
+    /** Where the section starting at [from] ends: at the next heading of [depth] or above. */
+    fun end(from: Int, depth: Int) =
+        (from + 1 until blocks.size).firstOrNull { headingAt(it)?.let { h -> h.level <= depth } == true } ?: blocks.size
+
+    val levelStart = blocks.indices.firstOrNull { i ->
+        headingAt(i)?.let { it.level == 2 && it.startsWith("Level $level") } == true
+    } ?: return emptyList()
+    val levelEnd = end(levelStart, 2)
+    val start = (levelStart + 1 until levelEnd).firstOrNull { i ->
+        headingAt(i)?.let { it.level >= 3 && it.startsWith(heading) } == true
+    } ?: return emptyList()
+
+    val section = mutableListOf(blocks[levelStart])
+    val depth = headingAt(start)!!.level
+    if (depth >= 4) {
+        val parent = (start - 1 downTo levelStart).firstOrNull { (headingAt(it)?.level ?: Int.MAX_VALUE) < depth }
+        if (parent != null && parent != levelStart) section += blocks.subList(parent, end(parent, depth))
+        section += blocks.subList(start, end(start, depth))
+    } else {
+        val sectionEnd = end(start, depth)
+        var i = start
+        while (i < sectionEnd) {
+            val part = headingAt(i)
+            if (i > start && part != null && others.any { it != heading && part.startsWith(it) }) {
+                i = end(i, part.level)
+            } else {
+                section += blocks[i++]
+            }
+        }
+    }
+    // The rule that closes a level belongs between levels, not under one section.
+    return section.dropLastWhile { it == Block.Rule }
+}
 
 // ---------------------------------------------------------------------------------------------
 // Markdown, as far as the guides use it: headings, paragraphs, bullet and numbered lists (nested

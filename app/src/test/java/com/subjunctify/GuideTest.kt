@@ -11,26 +11,29 @@ class GuideTest {
     private fun guideText(guide: Guide) = File("src/main/assets", guide.file).readText()
 
     @Test
-    fun everyGuideHasItsFileAndEnoughSentencesForARoundAtEveryLevel() {
+    fun everyGuideHasItsFileAndSentencesForEveryConceptAtEveryLevel() {
         for (guide in guides) {
             assertTrue(guide.file, File("src/main/assets", guide.file).isFile)
             for (level in GUIDE_LEVELS) {
-                val count = guide.practice[level]?.size ?: 0
-                assertTrue("${guide.id} $level has $count", count >= GUIDE_ROUND_SIZE)
+                val sets = guide.practice[level].orEmpty()
+                assertTrue("${guide.id} $level has no concepts", sets.isNotEmpty())
+                for (set in sets) assertTrue("${guide.id} $level ${set.concept}", set.exercises.isNotEmpty())
             }
         }
     }
 
+    private val allExercises get() = guides.flatMap { guide -> guide.practice.values.flatten().flatMap { it.exercises } }
+
     @Test
     fun sentenceIdsAreUniqueAndDontClashWithTheCourses() {
-        val ids = guides.flatMap { it.practice.values.flatten() }.map { it.id }
+        val ids = allExercises.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(ids.none { it in exercisesById })
     }
 
     @Test
     fun everySentenceHasAConceptAPromptAndAWellFormedAnswer() {
-        for (exercise in guides.flatMap { it.practice.values.flatten() }) {
+        for (exercise in allExercises) {
             assertFalse(exercise.id, exercise.concept.isNullOrBlank())
             assertFalse(exercise.id, exercise.prompt.isBlank())
             assertFalse(exercise.id, exercise.answer.isBlank())
@@ -41,7 +44,8 @@ class GuideTest {
     @Test
     fun noLevelAsksTheSameSpanishTwice() {
         for (guide in guides) {
-            for ((level, exercises) in guide.practice) {
+            for ((level, sets) in guide.practice) {
+                val exercises = sets.flatMap { it.exercises }
                 val repeated = exercises.groupBy { it.prompt }.filterValues { it.size > 1 }.keys
                 assertTrue("${guide.id} $level: $repeated", repeated.isEmpty())
             }
@@ -50,7 +54,7 @@ class GuideTest {
 
     @Test
     fun everyWordingPassesWhenWrittenAndTheAnswerWhenTranscribed() {
-        for (exercise in guides.flatMap { it.practice.values.flatten() }) {
+        for (exercise in allExercises) {
             for (wording in exercise.wordings) {
                 assertEquals("${exercise.id}: $wording", Verdict.CORRECT, exercise.check(wording, Mode.TRANSLATE))
             }
@@ -68,6 +72,65 @@ class GuideTest {
             assertFalse(guide.id, "\$\\rightarrow\$" in text)
             assertFalse(guide.id, "<br>" in text)
         }
+    }
+
+    private fun Block.headingText() = (this as? Block.Heading)?.text?.joinToString("") { it.text }
+
+    private fun section(guide: Guide, level: String, concept: String): List<Block> {
+        val sets = guide.practice.getValue(level)
+        val heading = sets.single { it.concept == concept }.heading
+        return guideSection(parseMarkdown(guideText(guide)), level, heading, sets.map { it.heading })
+    }
+
+    @Test
+    fun everyConceptHasItsSectionUnderItsLevel() {
+        for (guide in guides) {
+            for ((level, sets) in guide.practice) {
+                for (set in sets) {
+                    val section = section(guide, level, set.concept)
+                    val where = "${guide.id} $level ${set.concept}"
+                    assertTrue(where, section.first().headingText()!!.startsWith("Level $level"))
+                    assertTrue(where, section.any { it.headingText()?.startsWith(set.heading) == true })
+                    assertTrue(where, section.size > 2)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun everyHeadingInALevelIsShownForSomeConcept() {
+        for (guide in guides) {
+            val blocks = parseMarkdown(guideText(guide))
+            for ((level, sets) in guide.practice) {
+                val shown = sets.flatMap { section(guide, level, it.concept) }.mapNotNull { it.headingText() }.toSet()
+                val start = blocks.indexOfFirst { it is Block.Heading && it.level == 2 && it.headingText()!!.startsWith("Level $level") }
+                val levelHeadings = blocks.drop(start + 1)
+                    .takeWhile { !(it is Block.Heading && it.level <= 2) }
+                    .filter { it is Block.Heading && it.level >= 3 }.map { it.headingText()!! }
+                assertTrue(levelHeadings.isNotEmpty())
+                for (heading in levelHeadings) assertTrue("${guide.id} $level: $heading", heading in shown)
+            }
+        }
+    }
+
+    @Test
+    fun aSectionLeavesOutPartsThatAreOtherConcepts() {
+        val nouns = guides.single { it.id == "nouns" }
+        val definite = section(nouns, "A1", "Definite articles").mapNotNull { it.headingText() }
+        assertTrue(definite.any { it.startsWith("4. Definite Articles") })
+        assertFalse(definite.any { it.startsWith("The Apostrophe Rule") })
+        assertFalse(definite.any { it.startsWith("3. Indefinite") })
+
+        // The last section of a level stops before the rule and the next level.
+        val apostrophe = section(nouns, "A1", "The apostrophe rule")
+        assertFalse(apostrophe.last() == Block.Rule)
+        assertFalse(apostrophe.any { it.headingText()?.startsWith("Level A2") == true })
+
+        val adjectives = guides.single { it.id == "adjectives" }
+        val twoEnding = section(adjectives, "A1", "Two-ending adjectives").mapNotNull { it.headingText() }
+        assertEquals(3, twoEnding.size)
+        assertTrue(twoEnding[1].startsWith("1. Gender Agreement"))
+        assertTrue(twoEnding[2].startsWith("A. Two-Ending Adjectives"))
     }
 
     private fun inlines(block: Block): List<Inline> = when (block) {
